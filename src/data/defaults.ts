@@ -120,6 +120,7 @@ export function makeDefaultData(nowISO: string): AppData {
     consults: [],
     notes: [],
     analyses: [],
+    scoresheets: [],
     stats: DEFAULT_STATS,
     updatedAt: nowISO,
   };

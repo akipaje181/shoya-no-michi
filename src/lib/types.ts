@@ -95,6 +95,76 @@ export interface GameRecord {
   reflection?: string; // 今日の反省
   didWell?: string; // 今日できたこと
   mediaIds: string[];
+  sheetId?: string; // スコアブックから作った試合
+  createdAt: ISOTime;
+  updatedAt: ISOTime;
+}
+
+// ---- スコアブック（チーム全員を1打席ずつ記録）
+export type ScoreSide = "us" | "them";
+/** 打席の結果 */
+export type PaResult =
+  | "1B" | "2B" | "3B" | "HR" // ヒット
+  | "BB" | "HBP" // 四球・死球
+  | "K" | "KL" | "KWP" // 空振り三振・見逃し三振・振り逃げ
+  | "GO" | "FO" | "LO" | "FF" | "DP" // ゴロ・フライ・ライナー・ファウルフライ・併殺
+  | "SAC" | "SF" // 犠打・犠飛
+  | "E" | "FC"; // エラー・野選
+/** 1球ごと：B ボール／S 見逃しストライク／W 空振り／F ファウル */
+export type ScorePitch = "B" | "S" | "W" | "F";
+/** 走者のプレー：盗塁／盗塁死／暴投／捕逸／けん制死／ボーク／その他 */
+export type RunnerPlay = "SB" | "CS" | "WP" | "PB" | "PO" | "BK" | "ADV";
+/** 走者の動き。runner は打席の id（その打者が走者になる）。from 0 は打者。to 4 は生還 */
+export interface ScoreRunnerMove {
+  runner: string;
+  name: string;
+  from: 0 | 1 | 2 | 3;
+  to: 1 | 2 | 3 | 4 | "out";
+}
+export interface ScoreEvent {
+  id: string;
+  side: ScoreSide; // 攻撃している側
+  inning: number;
+  kind: "pa" | "runner" | "place" | "runs" | "end"; // 打席／走者のプレー／タイブレークの走者／点だけ（相手）／手でチェンジ
+  slot?: number; // 打順（1から）
+  batter?: string;
+  me?: boolean; // 奨也の打席
+  result?: PaResult;
+  fielders?: number[]; // 守備位置 1〜9（例 6-3）
+  dir?: [number, number]; // 打球方向（0〜100 の図の座標）
+  pitches?: ScorePitch[];
+  np?: number; // この打席（runs のときはこの回）の球数
+  rbi?: number;
+  play?: RunnerPlay;
+  runs?: number; // kind=runs
+  moves: ScoreRunnerMove[];
+  pitcher?: string; // 守っている側の投手
+  memo?: string;
+}
+export interface ScoreLineupSlot {
+  name: string;
+  number?: string; // 背番号
+  pos: number; // 守備位置 1〜9、0 は未定
+  me?: boolean;
+}
+export interface ScoreSheet {
+  id: string;
+  date: ISODate;
+  opponent: string;
+  tournament?: string;
+  place?: string;
+  team: string;
+  topSide: ScoreSide; // 先攻
+  innings: number; // 予定の回数（学童は6回）
+  lineup: ScoreLineupSlot[];
+  oppLineup: ScoreLineupSlot[];
+  oppMode: "detail" | "runs"; // 相手の攻撃：1打席ずつ／点だけ
+  ourPitcher: string;
+  oppPitcher?: string;
+  pitchLimit: number; // 1日の球数の上限（70、4年生以下は60）
+  events: ScoreEvent[];
+  status: "live" | "final";
+  gameId?: string; // 試合記録（奨也の成績）
   createdAt: ISOTime;
   updatedAt: ISOTime;
 }
@@ -314,6 +384,7 @@ export interface AppData {
   consults: ConsultNote[]; // お父さんと相談すること
   notes: DiaryNote[]; // 野球ノート（1日1件）
   analyses: AnalysisDoc[]; // 分析資料
+  scoresheets: ScoreSheet[]; // スコアブック
   stats: GrowthStats;
   tombstones?: string[]; // 消した記録の id（端末間の同期で、消したものが復活しないように）
   updatedAt: ISOTime;

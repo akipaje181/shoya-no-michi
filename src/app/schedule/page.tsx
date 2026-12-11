@@ -105,7 +105,8 @@ function EventCard({ e, showDate, onClick }: { e: ScheduleEvent; showDate?: bool
         {e.memo && <div className="text-xs text-white/80 mt-1 whitespace-pre-wrap">{e.memo}</div>}
       </div>
       {isGameDay ? (
-        <Link href={`/games/?date=${e.date}&title=${encodeURIComponent(e.title)}`} className="btn btn-blue btn-sm shrink-0" onClick={(ev) => ev.stopPropagation()}>記録</Link>
+        <div className="flex flex-col gap-1 shrink-0"><Link href={`/scorebook/?date=${e.date}&title=${encodeURIComponent(e.title)}`} className="btn btn-ghost btn-sm shrink-0" onClick={(ev) => ev.stopPropagation()}>📋 スコア</Link>
+        <Link href={`/games/?date=${e.date}&title=${encodeURIComponent(e.title)}`} className="btn btn-blue btn-sm shrink-0" onClick={(ev) => ev.stopPropagation()}>記録</Link></div>
       ) : (
         <span className="text-muted">›</span>
       )}

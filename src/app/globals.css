@@ -139,3 +139,14 @@ select.input { appearance: none; }
 
 /* お知らせの数字（チップの右上） */
 .badge-dot { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+
+/* スコアブックの印刷：スコア表だけを白い紙に出す */
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  body.printing-sheet { background: #fff !important; }
+  body.printing-sheet * { visibility: hidden; }
+  body.printing-sheet .print-area, body.printing-sheet .print-area * { visibility: visible; }
+  body.printing-sheet .print-area { position: absolute; left: 0; top: 0; width: 100%; border-radius: 0; }
+  body.printing-sheet .print-area .scroll-x { overflow: visible; }
+  .no-print { display: none !important; }
+}

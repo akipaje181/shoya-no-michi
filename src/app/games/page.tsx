@@ -1,6 +1,9 @@
 "use client";
 import { Suspense, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { FieldDiagram, dotColor } from "@/components/Scorebook";
+import { notation } from "@/lib/scorebook";
 import { Card, Empty, Field, Modal, NumberStepper, PageHeader, Segmented, Stat } from "@/components/ui";
 import { useMediaUrl } from "@/components/Avatar";
 import { useAppData, updateData, useHydrated } from "@/lib/store";
@@ -32,7 +35,7 @@ function Games() {
 
   return (
     <div>
-      <PageHeader title="試合記録" sub={`通算 ${c.games} 試合`} banner={IMG.banner("games")} right={<button className="btn btn-primary btn-sm" onClick={() => setAdding(true)}>＋ 試合</button>} />
+      <PageHeader title="試合記録" sub={`通算 ${c.games} 試合`} banner={IMG.banner("games")} right={<div className="flex gap-1.5"><Link href="/scorebook/" className="btn btn-blue btn-sm">📋 スコアブック</Link><button className="btn btn-primary btn-sm" onClick={() => setAdding(true)}>＋ 試合</button></div>} />
       <div className="px-4">
         <Card>
           <div className="font-display text-base mb-2">📊 通算成績</div>
@@ -48,6 +51,8 @@ function Games() {
           </div>
           <div className="text-[11px] text-muted mt-2">チーム {c.wins}勝 {c.loses}敗{c.games - c.wins - c.loses > 0 ? ` ${c.games - c.wins - c.loses}分` : ""}</div>
         </Card>
+
+        <SprayCard />
 
         <div className="font-display text-lg mt-5 mb-2 px-1">⚾ 試合ごと</div>
         {games.length === 0 ? (
@@ -68,6 +73,7 @@ function Games() {
                   <span>{g.runs}得点</span>
                   <span>{g.steals}盗塁</span>
                 </div>
+                {g.sheetId && data.scoresheets.some((s) => s.id === g.sheetId) && <Link href={`/scorebook/?id=${g.sheetId}`} className="chip chip-blue mt-2" onClick={(e) => e.stopPropagation()}>📋 スコア表を見る</Link>}
                 {g.goodPlay && <div className="text-xs mt-2 text-white/85">🧤 {g.goodPlay}</div>}
                 {g.didWell && <div className="text-xs mt-1 text-white/85">👍 {g.didWell}</div>}
                 {g.mediaIds.length > 0 && <div className="flex gap-1 mt-2">{g.mediaIds.slice(0, 4).map((id) => <Thumb key={id} id={id} />)}</div>}
@@ -78,6 +84,41 @@ function Games() {
       </div>
       <GameModal game={edit} open={!!edit || adding} prefill={prefill} onClose={() => { setEdit(null); setAdding(false); }} />
     </div>
+  );
+}
+
+/** スコアブックに入れた奨也の打球方向（全試合） */
+function SprayCard() {
+  const data = useAppData();
+  const [range, setRange] = useState<"all" | "5">("all");
+  const sheets = [...data.scoresheets].sort((a, b) => b.date.localeCompare(a.date)).slice(0, range === "5" ? 5 : undefined);
+  const evs = sheets.flatMap((s) => s.events.filter((e) => e.side === "us" && e.kind === "pa" && e.me && e.dir));
+  if (data.scoresheets.length === 0) return null;
+  const hits = evs.filter((e) => ["1B", "2B", "3B", "HR"].includes(e.result || "")).length;
+  const zone = (x: number) => (x < 42 ? "left" : x > 58 ? "right" : "center");
+  const z = { left: 0, center: 0, right: 0 };
+  evs.forEach((e) => z[zone(e.dir![0])]++);
+  const pct = (n: number) => (evs.length ? Math.round((n / evs.length) * 100) : 0);
+  return (
+    <Card className="mt-3">
+      <div className="flex items-center gap-2 mb-2">
+        <div className="font-display text-base flex-1">🎯 打球方向</div>
+        <Segmented value={range} options={[{ v: "all" as const, label: "全部" }, { v: "5" as const, label: "最近5試合" }]} onChange={setRange} />
+      </div>
+      {evs.length === 0 ? (
+        <p className="text-xs text-muted">スコアブックで打球が飛んだところをタップすると、ここに集まります</p>
+      ) : (
+        <>
+          <div className="max-w-[360px] mx-auto"><FieldDiagram dots={evs.map((e) => ({ x: e.dir![0], y: e.dir![1], color: dotColor(e), label: range === "5" ? notation(e) : undefined }))} /></div>
+          <div className="grid grid-cols-3 gap-1 text-center text-xs mt-2 num">
+            <div className="rounded-xl bg-black/20 py-1">レフト方向 <b>{pct(z.left)}%</b></div>
+            <div className="rounded-xl bg-black/20 py-1">センター <b>{pct(z.center)}%</b></div>
+            <div className="rounded-xl bg-black/20 py-1">ライト方向 <b>{pct(z.right)}%</b></div>
+          </div>
+          <p className="text-[11px] text-muted mt-1 text-center">スコアブックから・{evs.length}本中 ヒット {hits}本（黄緑＝ヒット、青＝アウト、金＝エラー・野選）</p>
+        </>
+      )}
+    </Card>
   );
 }
 
